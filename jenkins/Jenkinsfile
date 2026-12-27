@@ -1,0 +1,87 @@
+pipeline {
+    agent none
+    stages {
+                stage('Test') {
+                            agent {
+                                docker {
+                                    image 'izaldal/django:izaldal2'
+                                }
+                            }
+                            steps {
+                                dir("educationweb") {
+                                
+                                        sh 'ls'
+                                        sh 'python manage.py test --keepdb'
+                                }
+                            }
+                            
+                        }
+                stage('Integration Test') {
+                            agent {
+                                docker {
+                                    image 'izaldal/django:izaldal2'
+                                }
+                            }
+                            steps {
+                                dir("educationweb") {
+                                        
+                                        sh 'python manage.py test kindergarten.tests.test_integration --keepdb'
+                                }
+                            }
+                            
+                        }
+
+
+                    
+
+                    stage('unit test coverage') {
+                            agent {
+                                docker {
+                                    image 'izaldal/django:izaldal2'
+                                }
+                            }
+                            steps {
+                                dir("educationweb") {
+                                        
+                                        sh 'python -m coverage run manage.py test'
+                                        sh 'python -m coverage report'
+                                }
+                            }
+                            
+                        }
+
+                    stage('Test Trend Chart') {
+			   agent {
+                                docker {
+                                    image 'izaldal/django:izaldal2'
+                                }
+                            }
+			steps {
+				dir("educationweb") {
+					withEnv(["HOME=${env.WORKSPACE}"]) {
+						sh "python -m coverage run -a manage.py test"
+					}
+				}
+				dir("educationweb") {
+					junit allowEmptyResults: true, testResults: 'test_reports/unittest.xml'
+				}
+			}
+		}
+
+
+            }
+
+    	post {
+		failure{
+			mail to: 'you@example.com',
+			subject: "Failed: Job '${env.JOB_NAME}' ['${env.BUILD_NUMBER}']",
+			body: "Failed: Job '${env.JOB_NAME}' ['${env.BUILD_NUMBER}']: Check console output at '${env.BUILD_URL}' '${env.JOB_NAME}' ['${env.BUILD_NUMBER}']"
+		}
+		success{
+			mail to: 'you@example.com',
+			subject: "SUCCESS: Job '${env.JOB_NAME}' ['${env.BUILD_NUMBER}']",
+			body: "SUCCESS: Job '${env.JOB_NAME}' ['${env.BUILD_NUMBER}']: Check console output at '${env.BUILD_URL}' '${env.JOB_NAME}' ['${env.BUILD_NUMBER}']"
+		}
+
+	}
+}
